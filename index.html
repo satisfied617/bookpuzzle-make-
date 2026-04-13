@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>신간 도서 퍼즐</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh}
+
+/* 공통 */
+.btn{font-size:15px;font-weight:500;padding:10px 20px;border-radius:10px;border:1.5px solid #d0cfc8;background:#fff;color:#1a1a1a;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:#f0efe8;border-color:#aaa}
+.btn:active{transform:scale(0.97)}
+.btn.primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn.primary:hover{background:#0C447C;border-color:#0C447C}
+.btn.danger{background:#fff;color:#A32D2D;border-color:#F09595}
+.btn.danger:hover{background:#FCEBEB}
+
+/* 화면 전환 */
+.screen{display:none}.screen.active{display:block}
+
+/* ── 선택 화면 ── */
+#select-screen{max-width:860px;margin:0 auto;padding:2.5rem 1.5rem}
+#select-screen h1{font-size:26px;font-weight:600;margin-bottom:6px}
+#select-screen .sub{font-size:15px;color:#666;margin-bottom:2rem}
+#book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:16px;margin-bottom:2rem}
+.book-card{background:#fff;border:1.5px solid #e0dfd8;border-radius:14px;overflow:hidden;cursor:pointer;transition:border-color .15s,transform .12s,box-shadow .12s}
+.book-card:hover{border-color:#185FA5;transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.09)}
+.book-cover{width:100%;aspect-ratio:3/4;background-size:cover;background-position:center top;background-color:#e8e7e0}
+.book-meta{padding:10px 12px 12px}
+.book-meta .btitle{font-size:13px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.45;margin-bottom:3px}
+.book-meta .bauthor{font-size:12px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty-state{text-align:center;padding:3rem 1rem;color:#aaa;font-size:15px;border:2px dashed #ddd;border-radius:14px}
+
+/* 관리자 패널 */
+#admin-section{border-top:1.5px solid #e0dfd8;padding-top:1.5rem}
+#admin-toggle{background:none;border:none;font-size:14px;color:#888;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;margin-bottom:1rem}
+#admin-toggle:hover{color:#185FA5}
+#admin-panel{background:#fff;border:1.5px solid #e0dfd8;border-radius:14px;padding:1.5rem;display:none}
+#admin-panel h3{font-size:16px;font-weight:600;margin-bottom:1.25rem}
+.field{margin-bottom:12px}
+.field label{font-size:13px;color:#555;display:block;margin-bottom:5px;font-weight:500}
+.field input[type=text],.field textarea{width:100%;font-size:14px;padding:9px 12px;border:1.5px solid #d8d7d0;border-radius:8px;background:#fafaf8;color:#1a1a1a;outline:none;transition:border-color .15s}
+.field input[type=text]:focus,.field textarea:focus{border-color:#185FA5;background:#fff}
+.field textarea{resize:vertical;min-height:72px;line-height:1.5}
+.field .img-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.upload-btn-label{font-size:14px;padding:8px 16px;border-radius:8px;border:1.5px solid #d0cfc8;background:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#1a1a1a;transition:all .15s}
+.upload-btn-label:hover{background:#f0efe8;border-color:#aaa}
+#img-preview{width:60px;height:80px;object-fit:cover;border-radius:6px;border:1.5px solid #e0dfd8;display:none}
+.field input[type=file]{display:none}
+#add-btn{margin-top:4px}
+
+/* 책 관리 목록 */
+#book-list-admin{margin-top:1.5rem;display:none}
+#book-list-admin h4{font-size:14px;font-weight:600;margin-bottom:10px;color:#555}
+.admin-book-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0efe8}
+.admin-book-row:last-child{border-bottom:none}
+.admin-thumb{width:36px;height:48px;object-fit:cover;border-radius:5px;background:#e8e7e0;flex-shrink:0}
+.admin-book-info{flex:1;min-width:0}
+.admin-book-info .at{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-book-info .aa{font-size:12px;color:#888}
+.del-btn{font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid #F09595;background:#fff;color:#A32D2D;cursor:pointer;flex-shrink:0}
+.del-btn:hover{background:#FCEBEB}
+
+/* ── 퍼즐 화면 ── */
+#puzzle-screen{max-width:700px;margin:0 auto;padding:2rem 1.5rem}
+#top-bar{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap}
+#cur-book-title{font-size:17px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+.stat{background:#fff;border:1.5px solid #e0dfd8;border-radius:12px;padding:10px 16px;text-align:center}
+.stat-label{font-size:12px;color:#888;margin-bottom:3px}
+.stat-val{font-size:22px;font-weight:600;color:#1a1a1a}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:620px;margin:0 auto;border:2px solid #d0cfd8;border-radius:14px;overflow:hidden;background:#ccc}
+.piece{aspect-ratio:1;background-size:400% 400%;cursor:grab;transition:opacity .12s}
+.piece:active{cursor:grabbing;opacity:.7}
+.piece.drag-over{outline:3px solid #185FA5;outline-offset:-3px;z-index:2}
+#action-row{max-width:620px;margin:1rem auto 0;display:flex;gap:12px;align-items:stretch}
+#preview-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
+#preview-box{width:72px;height:96px;background-size:cover;background-position:center top;border:1.5px solid #d0cfd8;border-radius:10px;opacity:.55}
+#preview-label{font-size:11px;color:#aaa;text-align:center}
+#btns{display:flex;gap:10px;flex:1;flex-direction:column;justify-content:center}
+#btns-row{display:flex;gap:10px}
+#btns-row .btn{flex:1;justify-content:center;padding:14px 12px;font-size:15px}
+#success-msg{display:none;max-width:620px;margin:1.25rem auto 0;background:#e8f5ee;border:1.5px solid #5DCAA5;border-radius:14px;padding:1.25rem 1.5rem}
+.s-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.s-icon{width:36px;height:36px;border-radius:50%;background:#1D9E75;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.s-icon svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.5}
+.s-title{font-size:17px;font-weight:600;color:#085041}
+.s-stats{font-size:14px;color:#0F6E56;margin-bottom:12px}
+.b-title{font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:3px}
+.b-author{font-size:13px;color:#666;margin-bottom:8px}
+.b-desc{font-size:14px;color:#444;line-height:1.65}
+#next-btn{margin-top:14px}
+</style>
+</head>
+<body>
+
+<!-- 책 선택 화면 -->
+<div id="select-screen" class="screen active">
+  <h1>신간 도서 퍼즐</h1>
+  <p class="sub">읽고 싶은 책을 골라 표지 퍼즐을 맞춰보세요!</p>
+  <div id="book-grid">
+    <div class="empty-state" id="empty-msg">아직 등록된 책이 없어요.<br>아래 관리자 메뉴에서 책을 추가해 주세요.</div>
+  </div>
+
+  <div id="admin-section">
+    <button id="admin-toggle">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg>
+      관리자 메뉴 (책 추가/삭제)
+    </button>
+    <div id="admin-panel">
+      <h3>책 등록하기</h3>
+      <div class="field">
+        <label>책 제목 *</label>
+        <input type="text" id="in-title" placeholder="예: 어린 왕자">
+      </div>
+      <div class="field">
+        <label>저자</label>
+        <input type="text" id="in-author" placeholder="예: 생텍쥐페리 글 / 홍길동 그림">
+      </div>
+      <div class="field">
+        <label>책 소개</label>
+        <textarea id="in-desc" placeholder="완성 시 표시될 책 소개 문구를 입력하세요"></textarea>
+      </div>
+      <div class="field">
+        <label>표지 이미지 *</label>
+        <div class="img-upload">
+          <label class="upload-btn-label" for="in-img">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10v2a1 1 0 001 1h8a1 1 0 001-1v-2"/><path d="M8 2v7M5 5l3-3 3 3"/></svg>
+            이미지 선택
+          </label>
+          <input type="file" id="in-img" accept="image/*">
+          <img id="img-preview" alt="미리보기">
+          <span id="img-name" style="font-size:13px;color:#888"></span>
+        </div>
+      </div>
+      <button class="btn primary" id="add-btn">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>
+        책 추가
+      </button>
+
+      <div id="book-list-admin">
+        <h4>등록된 책 목록</h4>
+        <div id="admin-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 퍼즐 화면 -->
+<div id="puzzle-screen" class="screen">
+  <div id="top-bar">
+    <button class="btn" id="back-btn">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3L5 8l5 5"/></svg>
+      목록으로
+    </button>
+    <span id="cur-book-title"></span>
+  </div>
+  <div id="stats">
+    <div class="stat"><div class="stat-label">이동 횟수</div><div class="stat-val" id="move-count">0</div></div>
+    <div class="stat"><div class="stat-label">경과 시간</div><div class="stat-val" id="timer">00:00</div></div>
+  </div>
+  <div id="board"></div>
+  <div id="success-msg">
+    <div class="s-header">
+      <div class="s-icon"><svg viewBox="0 0 20 20"><path d="M4 10l4.5 4.5L16 6"/></svg></div>
+      <div>
+        <div class="s-title">퍼즐 완성!</div>
+        <div class="s-stats" id="s-stats"></div>
+      </div>
+    </div>
+    <div class="b-title" id="b-title"></div>
+    <div class="b-author" id="b-author"></div>
+    <div class="b-desc" id="b-desc"></div>
+    <button class="btn" id="next-btn">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      다른 책 풀기
+    </button>
+  </div>
+  <div id="action-row">
+    <div id="preview-wrap">
+      <div id="preview-box"></div>
+      <div id="preview-label">미리보기</div>
+    </div>
+    <div id="btns">
+      <div id="btns-row">
+        <button class="btn primary" id="shuffle-btn">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6h11M2 9h8M2 12h6"/><path d="M12 3l4 4-4 4"/></svg>
+          섞기
+        </button>
+        <button class="btn" id="solve-btn">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="12" height="12" rx="2"/><path d="M6 9l2.5 2.5L12 6"/></svg>
+          정답 보기
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLS=4,ROWS=4,TOTAL=16;
+let books=[],pieces=[],dragSrc=null,moveCount=0,timerInt=null,seconds=0,solved=false,currentBook=null;
+let pendingImg=null;
+
+function renderGrid(){
+  const grid=document.getElementById('book-grid');
+  const empty=document.getElementById('empty-msg');
+  if(books.length===0){
+    grid.innerHTML='';
+    grid.appendChild(empty);
+    return;
+  }
+  grid.innerHTML='';
+  books.forEach((b,i)=>{
+    const card=document.createElement('div');
+    card.className='book-card';
+    card.innerHTML=`<div class="book-cover" style="background-image:url('${b.img}')"></div><div class="book-meta"><div class="btitle">${b.title}</div><div class="bauthor">${b.author||''}</div></div>`;
+    card.onclick=()=>startPuzzle(i);
+    grid.appendChild(card);
+  });
+  renderAdminList();
+}
+
+function renderAdminList(){
+  const wrap=document.getElementById('book-list-admin');
+  const list=document.getElementById('admin-list');
+  if(books.length===0){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  list.innerHTML='';
+  books.forEach((b,i)=>{
+    const row=document.createElement('div');
+    row.className='admin-book-row';
+    row.innerHTML=`<img class="admin-thumb" src="${b.img}" alt=""><div class="admin-book-info"><div class="at">${b.title}</div><div class="aa">${b.author||'저자 미입력'}</div></div><button class="del-btn" onclick="deleteBook(${i})">삭제</button>`;
+    list.appendChild(row);
+  });
+}
+
+function deleteBook(i){
+  if(!confirm(`"${books[i].title}"을(를) 삭제할까요?`))return;
+  books.splice(i,1);
+  renderGrid();
+}
+
+document.getElementById('in-img').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  document.getElementById('img-name').textContent=f.name;
+  const r=new FileReader();
+  r.onload=ev=>{
+    pendingImg=ev.target.result;
+    const preview=document.getElementById('img-preview');
+    preview.src=pendingImg;
+    preview.style.display='block';
+  };
+  r.readAsDataURL(f);
+});
+
+document.getElementById('add-btn').onclick=()=>{
+  const title=document.getElementById('in-title').value.trim();
+  if(!title){alert('책 제목을 입력해 주세요.');return;}
+  if(!pendingImg){alert('표지 이미지를 선택해 주세요.');return;}
+  books.push({
+    title,
+    author:document.getElementById('in-author').value.trim(),
+    desc:document.getElementById('in-desc').value.trim(),
+    img:pendingImg
+  });
+  document.getElementById('in-title').value='';
+  document.getElementById('in-author').value='';
+  document.getElementById('in-desc').value='';
+  document.getElementById('in-img').value='';
+  document.getElementById('img-preview').style.display='none';
+  document.getElementById('img-name').textContent='';
+  pendingImg=null;
+  renderGrid();
+  alert(`"${title}" 등록 완료!`);
+};
+
+document.getElementById('admin-toggle').onclick=()=>{
+  const p=document.getElementById('admin-panel');
+  const open=p.style.display==='block';
+  p.style.display=open?'none':'block';
+};
+
+function startPuzzle(i){
+  currentBook=books[i];
+  solved=false;moveCount=0;seconds=0;
+  document.getElementById('move-count').textContent='0';
+  document.getElementById('timer').textContent='00:00';
+  document.getElementById('success-msg').style.display='none';
+  document.getElementById('cur-book-title').textContent=currentBook.title;
+  document.getElementById('preview-box').style.backgroundImage=`url('${currentBook.img}')`;
+  pieces=Array.from({length:TOTAL},(_,i)=>i);
+  showScreen('puzzle-screen');
+  shufflePieces();
+  startTimer();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderBoard(){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  pieces.forEach((idx,pos)=>{
+    const div=document.createElement('div');
+    div.className='piece';
+    const col=idx%COLS,row=Math.floor(idx/ROWS);
+    div.style.backgroundImage=`url('${currentBook.img}')`;
+    div.style.backgroundPosition=`${col/(COLS-1)*100}% ${row/(ROWS-1)*100}%`;
+    div.draggable=true;
+    div.addEventListener('dragstart',()=>{dragSrc=pos;setTimeout(()=>div.style.opacity='.35',0)});
+    div.addEventListener('dragend',()=>{div.style.opacity='1'});
+    div.addEventListener('dragover',e=>{e.preventDefault();div.classList.add('drag-over')});
+    div.addEventListener('dragleave',()=>div.classList.remove('drag-over'));
+    div.addEventListener('drop',e=>{
+      e.preventDefault();div.classList.remove('drag-over');
+      if(dragSrc===null||dragSrc===pos)return;
+      [pieces[dragSrc],pieces[pos]]=[pieces[pos],pieces[dragSrc]];
+      moveCount++;document.getElementById('move-count').textContent=moveCount;
+      renderBoard();checkWin();
+    });
+    board.appendChild(div);
+  });
+}
+
+function shufflePieces(){
+  solved=false;
+  document.getElementById('success-msg').style.display='none';
+  for(let i=TOTAL-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pieces[i],pieces[j]]=[pieces[j],pieces[i]];}
+  renderBoard();
+}
+
+function solveAll(){pieces=Array.from({length:TOTAL},(_,i)=>i);renderBoard();checkWin();}
+
+function checkWin(){
+  if(pieces.every((v,i)=>v===i)){
+    solved=true;clearInterval(timerInt);timerInt=null;
+    document.getElementById('s-stats').textContent=`${formatTime(seconds)} · ${moveCount}번 이동`;
+    document.getElementById('b-title').textContent=currentBook.title;
+    document.getElementById('b-author').textContent=currentBook.author||'';
+    document.getElementById('b-desc').textContent=currentBook.desc||'';
+    document.getElementById('success-msg').style.display='block';
+  }
+}
+
+function startTimer(){
+  clearInterval(timerInt);seconds=0;
+  timerInt=setInterval(()=>{seconds++;document.getElementById('timer').textContent=formatTime(seconds);},1000);
+}
+function formatTime(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+
+document.getElementById('back-btn').onclick=()=>{clearInterval(timerInt);timerInt=null;showScreen('select-screen');};
+document.getElementById('next-btn').onclick=()=>{clearInterval(timerInt);timerInt=null;showScreen('select-screen');};
+document.getElementById('shuffle-btn').onclick=shufflePieces;
+document.getElementById('solve-btn').onclick=solveAll;
+</script>
+</body>
+</html>
